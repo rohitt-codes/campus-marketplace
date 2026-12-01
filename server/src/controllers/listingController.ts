@@ -97,7 +97,7 @@ export const getListings = async (req: Request, res: Response): Promise<void> =>
 
 export const updateListingStatus = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const { status } = req.body;
 
     const listing = await prisma.listing.findUnique({ where: { id } });
