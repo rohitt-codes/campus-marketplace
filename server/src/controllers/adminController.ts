@@ -26,7 +26,7 @@ export const getPendingUsers = async (_req: AuthRequest, res: Response): Promise
 
 export const updateUserStatus = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { userId } = req.params;
+    const userId = String(req.params.userId);
     const { status } = req.body;
 
     if (!['APPROVED', 'REJECTED', 'BANNED'].includes(status)) {
