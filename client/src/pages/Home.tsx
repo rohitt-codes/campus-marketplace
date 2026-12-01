@@ -4,12 +4,118 @@ import { Listing } from '../types';
 
 const CATEGORIES = ['All', 'Books', 'Electronics', 'Hostel', 'Cycles', 'Lab Gear'];
 
+const DEMO_LISTINGS: Listing[] = [
+  {
+    id: 'demo-1',
+    title: 'Casio fx-991EX ClassWiz Scientific Calculator',
+    description: '1 year used, works like new. Perfect for B.Tech exams, matrices, and calculus.',
+    price: 750,
+    category: 'Electronics',
+    condition: 'LIKE_NEW',
+    listingType: 'SELL',
+    status: 'AVAILABLE',
+    isNegotiable: true,
+    meetupSpot: 'Central Library',
+    images: ['https://images.unsplash.com/photo-1587145820266-a5951ee6f620?auto=format&fit=crop&w=600&q=80'],
+    createdAt: new Date().toISOString(),
+    seller: { id: 's1', name: 'Aarav Sharma', department: 'CSE', semester: 6 },
+  },
+  {
+    id: 'demo-2',
+    title: 'Hero Sprint 26T Geared Cycle',
+    description: 'Smooth gears, new brake pads, includes lock and bell. Selling before final semester ends.',
+    price: 4200,
+    category: 'Cycles',
+    condition: 'USED',
+    listingType: 'SELL',
+    status: 'AVAILABLE',
+    isNegotiable: true,
+    meetupSpot: 'Hostel Gate',
+    images: ['https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=600&q=80'],
+    createdAt: new Date().toISOString(),
+    seller: { id: 's2', name: 'Rohan Verma', department: 'ME', semester: 8 },
+  },
+  {
+    id: 'demo-3',
+    title: 'Data Structures & Algorithms (Cormen CLRS) + Notes',
+    description: 'Clean condition, minimal highlights. Includes handwritten semester exam notes.',
+    price: 450,
+    category: 'Books',
+    condition: 'LIKE_NEW',
+    listingType: 'SELL',
+    status: 'AVAILABLE',
+    isNegotiable: false,
+    meetupSpot: 'Academic Block',
+    images: ['https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80'],
+    createdAt: new Date().toISOString(),
+    seller: { id: 's3', name: 'Priya Singh', department: 'IT', semester: 5 },
+  },
+  {
+    id: 'demo-4',
+    title: 'Mini Drafter + Engineering Drawing Kit',
+    description: 'Complete 1st-year ED kit with rolling scale, sheet holder tube, and mini drafter.',
+    price: 250,
+    category: 'Lab Gear',
+    condition: 'USED',
+    listingType: 'RENT',
+    status: 'AVAILABLE',
+    isNegotiable: true,
+    meetupSpot: 'Main Canteen',
+    images: ['https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=600&q=80'],
+    createdAt: new Date().toISOString(),
+    seller: { id: 's4', name: 'Kabir Patel', department: 'Civil', semester: 4 },
+  },
+  {
+    id: 'demo-5',
+    title: 'Study Table Lamp (Rechargeable LED)',
+    description: '3 brightness modes, USB-C charging, great for late-night hostel study sessions.',
+    price: 350,
+    category: 'Hostel',
+    condition: 'NEW',
+    listingType: 'SELL',
+    status: 'AVAILABLE',
+    isNegotiable: false,
+    meetupSpot: 'Hostel Gate',
+    images: ['https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=600&q=80'],
+    createdAt: new Date().toISOString(),
+    seller: { id: 's5', name: 'Neha Gupta', department: 'ECE', semester: 3 },
+  },
+  {
+    id: 'demo-6',
+    title: 'White Lab Coat (Size M) + Chemistry Goggles',
+    description: 'Washed and ironed, used only for 1 semester. No stains.',
+    price: 200,
+    category: 'Lab Gear',
+    condition: 'LIKE_NEW',
+    listingType: 'SELL',
+    status: 'AVAILABLE',
+    isNegotiable: true,
+    meetupSpot: 'Central Library',
+    images: ['https://images.unsplash.com/photo-1582719471384-894fbb16e074?auto=format&fit=crop&w=600&q=80'],
+    createdAt: new Date().toISOString(),
+    seller: { id: 's6', name: 'Aditya Joshi', department: 'CSE', semester: 2 },
+  },
+];
+
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [listingType, setListingType] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const filterDemoItems = () => {
+    return DEMO_LISTINGS.filter((item) => {
+      const matchesCategory = category === 'All' || item.category === category;
+      const matchesType = !listingType || item.listingType === listingType;
+      const q = search.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q);
+      return matchesCategory && matchesType && matchesSearch;
+    });
+  };
 
   const fetchListings = async () => {
     setLoading(true);
@@ -20,9 +126,11 @@ export default function Home() {
       if (listingType) params.listingType = listingType;
 
       const res = await api.get('/listings', { params });
-      setListings(res.data);
+      const realItems: Listing[] = res.data || [];
+      setListings([...realItems, ...filterDemoItems()]);
     } catch (err) {
-      console.error('Failed to load listings', err);
+      console.error('Failed to load listings, showing demo items', err);
+      setListings(filterDemoItems());
     } finally {
       setLoading(false);
     }
@@ -32,112 +140,90 @@ export default function Home() {
     fetchListings();
   }, [category, listingType]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchListings();
-  };
-
   return (
     <div className="space-y-6">
-      <div className="bg-white p-4 rounded-xl border shadow-sm space-y-4">
-        <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            placeholder="Search books, calculator, cycle, hostel essentials..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <select
-            value={listingType}
-            onChange={(e) => setListingType(e.target.value)}
-            className="border rounded-lg px-3 py-2 text-sm bg-white"
-          >
-            <option value="">All Types</option>
-            <option value="SELL">For Sale</option>
-            <option value="RENT">For Rent</option>
-          </select>
-          <button
-            type="submit"
-            className="bg-indigo-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700"
-          >
-            Search
-          </button>
-        </form>
+      <div className="flex flex-col md:flex-row gap-3">
+        <input
+          type="text"
+          placeholder="Search books, calculators, cycles, hostel essentials..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && fetchListings()}
+          className="flex-1 border rounded-lg px-4 py-2 bg-white"
+        />
+        <select
+          value={listingType}
+          onChange={(e) => setListingType(e.target.value)}
+          className="border rounded-lg px-3 py-2 bg-white"
+        >
+          <option value="">All Types</option>
+          <option value="SELL">For Sale</option>
+          <option value="RENT">For Rent</option>
+        </select>
+        <button
+          onClick={fetchListings}
+          className="bg-indigo-600 text-white px-5 py-2 rounded-lg font-medium"
+        >
+          Search
+        </button>
+      </div>
 
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition ${
-                category === cat
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-2">
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat}
+            onClick={() => setCategory(cat)}
+            className={`px-3 py-1.5 rounded-full text-sm font-medium border ${
+              category === cat
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-white text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
       </div>
 
       {loading ? (
-        <div className="text-center py-12 text-gray-500">Loading listings...</div>
+        <p className="text-center text-gray-500 py-10">Loading items...</p>
       ) : listings.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-xl border text-gray-500">
-          No items found. Try changing filters or be the first to post!
-        </div>
+        <p className="text-center text-gray-500 py-10">No listings found.</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {listings.map((item) => (
-            <div
-              key={item.id}
-              className="bg-white rounded-xl border shadow-sm overflow-hidden flex flex-col"
-            >
-              <div className="h-48 bg-gray-100 relative">
-                {item.images && item.images.length > 0 ? (
-                  <img
-                    src={item.images[0]}
-                    alt={item.title}
-                    className="w-full h-full object-cover"
-                  />
+            <div key={item.id} className="bg-white border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition">
+              <div className="h-48 bg-gray-100 flex items-center justify-center overflow-hidden relative">
+                {item.images?.[0] ? (
+                  <img src={item.images[0]} alt={item.title} className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
-                    No Image
-                  </div>
+                  <span className="text-gray-400 text-sm">No image</span>
                 )}
-                <span className="absolute top-2 left-2 bg-indigo-600 text-white text-xs px-2 py-0.5 rounded font-medium">
-                  {item.listingType}
-                </span>
-                <span className="absolute top-2 right-2 bg-white/90 text-gray-800 text-xs px-2 py-0.5 rounded font-medium">
-                  {item.condition.replace('_', ' ')}
-                </span>
+                {item.id.startsWith('demo-') && (
+                  <span className="absolute top-2 right-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded">
+                    Demo
+                  </span>
+                )}
               </div>
-
-              <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold text-gray-900 line-clamp-1">{item.title}</h3>
-                    <span className="font-bold text-indigo-600 whitespace-nowrap">
-                      ₹{item.price}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.description}</p>
+              <div className="p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                    {item.listingType} · {item.category}
+                  </span>
+                  <span className="text-xs text-gray-500">{item.condition.replace('_', ' ')}</span>
                 </div>
-
-                <div className="pt-3 border-t text-xs text-gray-600 space-y-1">
-                  <div className="flex justify-between">
-                    <span>Category: <strong>{item.category}</strong></span>
-                    {item.isNegotiable && (
-                      <span className="text-emerald-600 font-medium">Negotiable</span>
-                    )}
-                  </div>
-                  <div>Meetup: <strong>{item.meetupSpot}</strong></div>
-                  <div className="text-gray-400">
-                    Posted by {item.seller.name}
-                    {item.seller.department ? ` (${item.seller.department})` : ''}
-                  </div>
+                <h3 className="font-semibold text-lg truncate">{item.title}</h3>
+                <p className="text-sm text-gray-600 line-clamp-2">{item.description}</p>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-xl font-bold text-gray-900">
+                    ₹{item.price}{item.listingType === 'RENT' ? '/sem' : ''}
+                  </span>
+                  {item.isNegotiable && (
+                    <span className="text-xs text-green-600 font-medium">Negotiable</span>
+                  )}
+                </div>
+                <div className="text-xs text-gray-500 border-t pt-2 flex justify-between">
+                  <span>Seller: {item.seller.name}</span>
+                  <span>Meetup: {item.meetupSpot}</span>
                 </div>
               </div>
             </div>
