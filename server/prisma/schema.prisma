@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum AccountStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  BANNED
+}
+
+enum ListingType {
+  SELL
+  RENT
+}
+
+enum ListingStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+}
+
+enum ItemCondition {
+  NEW
+  LIKE_NEW
+  USED
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  collegeIdUrl String
+  department   String?
+  semester     Int?
+  role         Role          @default(STUDENT)
+  status       AccountStatus @default(PENDING)
+  createdAt    DateTime      @default(now())
+
+  listings         Listing[]
+  wishlist         Wishlist[]
+  sentMessages     Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+  reports          Report[]
+}
+
+model Listing {
+  id           String        @id @default(uuid())
+  title        String
+  description  String
+  price        Float
+  category     String
+  condition    ItemCondition
+  listingType  ListingType   @default(SELL)
+  status       ListingStatus @default(AVAILABLE)
+  isNegotiable Boolean       @default(true)
+  meetupSpot   String
+  images       String[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  sellerId String
+  seller   User   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  wishlistedBy Wishlist[]
+  messages     Message[]
+  reports      Report[]
+}
+
+model Wishlist {
+  id        String   @id @default(uuid())
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  listingId  String
+  senderId   String
+  receiverId String
+  text       String
+  offerPrice Float?
+  createdAt  DateTime @default(now())
+
+  listing  Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  sender   User    @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User    @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id         String   @id @default(uuid())
+  listingId  String
+  reportedBy String
+  reason     String
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [reportedBy], references: [id], onDelete: Cascade)
+}
